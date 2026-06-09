@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GYM & Pool - بەخێرهاتن</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700&family=Vazirmatn:wght@300;500;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #1e293b;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --white: #ffffff;
+            --expired-bg: #fef2f2;
+            --sidebar-width-collapsed: 85px;
+            --sidebar-width-expanded: 280px;
+            
+            /* ڕەنگەکانی دۆخی ڕووناک */
+            --bg-overlay: rgba(15, 23, 42, 0.75);
+            --card-bg: rgba(255, 255, 255, 0.98);
+            --text-main: #0f172a;
+            --text-sub: #64748b;
+            --table-th: #f1f5f9;
+            --input-bg: #f8fafc;
+            --input-border: #e2e8f0;
+            --sidebar-bg: rgba(255, 255, 255, 0.15);
+            --sidebar-hover-bg: rgba(30, 41, 59, 0.98);
+        }
+
+        /* 🌙 دۆخی تاریک */
+        [data-theme="dark"] {
+            --bg-overlay: rgba(2, 6, 23, 0.85);
+            --card-bg: rgba(30, 41, 59, 0.95);
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --table-th: #1e293b;
+            --input-bg: #0f172a;
+            --input-border: #334155;
+            --sidebar-bg: rgba(15, 23, 42, 0.4);
+            --sidebar-hover-bg: rgba(15, 23, 42, 0.98);
+            --white: #1e293b;
+            --expired-bg: #451a1a;
+        }
+
+        body {
+            font-family: 'Alexandria', 'Vazirmatn', Tahoma, sans-serif;
+            background-image: linear-gradient(var(--bg-overlay), var(--bg-overlay)), 
+            url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1920&auto=format&fit=crop');
+            background-size: cover; 
+            background-position: center; 
+            background-attachment: fixed;
+            margin: 0; 
+            padding: 20px; 
+            min-height: 100vh;
+            box-sizing: border-box;
+            transition: background-color 0.3s ease;
+        }
+
+        body.admin-logged-in {
+            padding-left: calc(var(--sidebar-width-collapsed) + 25px);
+            transition: padding-left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 📢 لاپەڕەی فەرمی ڕیکلام */
+        .landing-container {
+            max-width: 1100px;
+            margin: 40px auto;
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 40px;
+            align-items: center;
+        }
+        @media (max-width: 850px) {
+            .landing-container { grid-template-columns: 1fr; margin: 10px auto; text-align: center; }
+        }
+
+        .landing-info { color: white; padding: 20px; }
+        .landing-info h1 { font-family: 'Vazirmatn', sans-serif; font-size: 42px; font-weight: 800; margin-bottom: 15px; color: #ffffff; text-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .landing-info p { font-size: 16px; line-height: 1.8; color: #e2e8f0; opacity: 0.95; }
+        .features-list { margin-top: 25px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+        .features-list li { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+
+        .landing-form-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            padding: 35px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4);
+            color: white;
+        }
+        .landing-form-card h3 { font-family: 'Vazirmatn', sans-serif; font-size: 22px; margin-top: 0; font-weight: 700; text-align: center; }
+
+        .fib-notice-box {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px dashed #10b981;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            font-size: 12px;
+            color: #d1fae5;
+            display: none;
+            line-height: 1.6;
+        }
+
+        /* 🔐 پینێڵی چوونەژوورەوەی نوێ و مۆدێرن لە ناوەڕاستی شاشە */
+        .login-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 2000;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .login-overlay.show { opacity: 1; pointer-events: auto; }
+        
+        .login-card {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 35px;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+            color: white;
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .login-overlay.show .login-card { transform: scale(1); }
+        .login-card h3 { font-family: 'Vazirmatn', sans-serif; font-size: 22px; margin-bottom: 20px; font-weight: 700; }
+        .login-card input { background: rgba(255, 255, 255, 0.95); color: #0f172a; font-weight: 600; border: none; }
+        .login-card .btn-close-login { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 13px; margin-top: 15px; text-decoration: underline; display: block; width: 100%; }
+        .login-card .btn-close-login:hover { color: #f1f5f9; }
+
+        /* 👑 مینیوی لای چەپی ئەدمین */
+        .modern-sidebar-left {
+            position: fixed;
+            top: 15px; left: 15px;
+            height: calc(100vh - 30px);
+            width: var(--sidebar-width-collapsed);
+            background: var(--sidebar-bg);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            border-radius: 24px;
+            z-index: 1000;
+            overflow: hidden;
+            display: flex; flex-direction: column; gap: 12px;
+            padding: 20px 12px; box-sizing: border-box;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s, border-color 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .modern-sidebar-left:hover { width: var(--sidebar-width-expanded); background: var(--sidebar-hover-bg); border-color: rgba(255, 255, 255, 0.15); }
+
+        .sidebar-setting-badge { display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(255, 255, 255, 0.15); border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.2); color: #ffffff; min-height: 45px; }
+        .setting-icon { font-size: 24px; animation: spin 6s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .theme-toggle-container { display: flex; align-items: center; justify-content: center; width: 100%; }
+        .modern-sidebar-left:hover .theme-toggle-container { justify-content: flex-start; padding-right: 5px; }
+        .theme-toggle-btn { background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255,255,255,0.2); color: white; width: 44px; height: 44px; border-radius: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all 0.2s ease; }
+        .theme-toggle-btn:hover { background: var(--accent); transform: scale(1.05); }
+
+        .sidebar-text { opacity: 0; white-space: nowrap; transition: opacity 0.2s ease; font-family: 'Alexandria', sans-serif; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.9); margin-right: 12px; display: none; }
+        .modern-sidebar-left:hover .sidebar-text { opacity: 1; display: inline; }
+
+        .sidebar-btn { display: flex; align-items: center; width: 100%; background: none; border: none; padding: 10px 8px; border-radius: 16px; cursor: pointer; transition: all 0.2s ease; justify-content: center; }
+        .modern-sidebar-left:hover .sidebar-btn { justify-content: flex-start; padding: 12px 10px; }
+        .sidebar-btn:hover { background: rgba(255, 255, 255, 0.15); transform: translateX(4px); }
+
+        .circle-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; flex-shrink: 0; background: rgba(255, 255, 255, 0.1); }
+        .sidebar-btn:hover .bg-manager { background: var(--accent); }
+        .sidebar-btn:hover .bg-report-all { background: var(--success); }
+        .sidebar-btn:hover .bg-report-debt { background: var(--danger); }
+        .sidebar-btn:hover .bg-logout { background: #64748b; }
+
+        /* 📊 بەشی داشبۆردی ئەدمین */
+        .dashboard { display: none; max-width: 1300px; margin: 0 auto; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .navbar { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(16px); padding: 18px 30px; border-radius: 20px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,255,255,0.05); }
+        
+        .stats-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: var(--card-bg); padding: 18px; border-radius: 18px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.1); cursor: pointer; transition: 0.3s; border: 2px solid transparent; backdrop-filter: blur(10px); }
+        .stat-card:hover { transform: translateY(-4px); }
+        .stat-card.active-filter { border-color: var(--accent); }
+        .stat-card h3 { margin: 0; color: var(--text-sub); font-size: 13px; font-weight: 600; }
+        .stat-card p { margin: 8px 0 0; font-size: 28px; font-weight: 800; color: var(--text-main); font-family: 'Vazirmatn', sans-serif; }
+
+        .grid-layout { display: grid; grid-template-columns: 1fr 3fr; gap: 20px; }
+        @media (max-width: 950px) { .grid-layout { grid-template-columns: 1fr; } }
+
+        .card { background: var(--card-bg); padding: 25px; border-radius: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); backdrop-filter: blur(10px); color: var(--text-main); }
+        .card h3 { font-family: 'Vazirmatn', sans-serif; font-weight: 700; margin-top: 0; }
+        
+        input, select { font-family: 'Alexandria', sans-serif; width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid var(--input-border); border-radius: 10px; box-sizing: border-box; font-size: 13px; background: var(--input-bg); color: var(--text-main); }
+        input:focus, select:focus { border-color: var(--accent); outline: none; }
+        
+        .landing-form-card input, .landing-form-card select { background: rgba(255, 255, 255, 0.95) !important; color: #0f172a !important; font-weight: 600; border: none; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { font-family: 'Vazirmatn', sans-serif; font-weight: 700; background: var(--table-th); color: var(--text-main); padding: 14px 12px; text-align: right; font-size: 13px; }
+        td { padding: 14px 12px; text-align: right; border-bottom: 1px solid var(--table-th); font-size: 13px; color: var(--text-main); }
+        
+        .row-expired { background-color: var(--expired-bg) !important; }
+        .text-expired { color: var(--danger); font-weight: 700; font-size: 11px; }
+
+        .btn-submit { font-family: 'Alexandria', sans-serif; background: var(--accent); color: white; padding: 12px; width: 100%; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 14px; transition: 0.2s; }
+        .btn-submit:hover { background: #2563eb; }
+        .btn-delete { color: var(--danger); border: 1px solid var(--danger); padding: 5px 10px; border-radius: 8px; cursor: pointer; background: none; font-size: 12px; }
+        .btn-edit { color: var(--text-main); border: 1px solid var(--input-border); padding: 5px 10px; border-radius: 8px; cursor: pointer; background: none; font-size: 12px; margin-left: 5px; }
+
+        .badge { padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+        .badge-paid { background: #d1fae5; color: #065f46; }
+        .badge-fib { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        .badge-unpaid { background: #fee2e2; color: #991b1b; }
+        
+        .source-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: bold; margin-right: 5px; display: inline-block; }
+        .source-online { background: rgba(59, 130, 246, 0.12); color: var(--accent); }
+        .source-offline { background: rgba(100, 116, 139, 0.12); color: var(--text-sub); }
+
+        .search-box { margin-bottom: 15px; padding: 12px; border: 1px solid var(--input-border); border-radius: 10px; width: 100%; box-sizing: border-box; background: var(--input-bg); color: var(--text-main); }
+        .admin-login-link { text-align: center; margin-top: 50px; color: rgba(255,255,255,0.4); font-size: 12px; cursor: pointer; transition: 0.2s; }
+        .admin-login-link:hover { color: var(--warning); }
+    </style>
+</head>
+<body>
+
+    <!-- 📢 ١. لاپەڕەی فەرمی ڕیکلام (Landing Page) -->
+    <div id="landingPage">
+        <div class="landing-container">
+            <div class="landing-info">
+                <h1>باشترین هۆڵ و مەلەوانگە لای ئێمەیە! 🏋️‍♂️🏊‍♂️</h1>
+                <p>بەشداری بکە لە خولە تایبەتەکانمان بە سەرپەرشتی ڕاهێنەری نێودەوڵەتی. ئامێری مۆدێرن، مەلەوانگەی گەورە و پاکوخاوێن، لەگەڵ داشکاندنی تایبەت بۆ ئەم مانگە.</p>
+                <ul class="features-list">
+                    <li>✔️ ڕاهێنەری تایبەت بۆ ڕێکخستنی کێش و لەشجوانی.</li>
+                    <li>✔️ مەلەوانگەی سارد و گەرم بە سیستەمی فلتەری پێشکەوتوو.</li>
+                    <li>✔️ کراوەیە لە کاتژمێر ٦ی بەیانی تا ١٢ی شەو.</li>
+                </ul>
+            </div>
+
+            <div class="landing-form-card">
+                <h3>✍️ ئێستا ناوت تۆمار بکە و داشکاندن وەرگرە</h3>
+                <input type="text" id="publicName" placeholder="ناوی سیانیت بنووسە">
+                <input type="tel" id="publicPhone" placeholder="ژمارەی مۆبایل">
+                
+                <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 5px;">جۆری بەشداری:</label>
+                <select id="publicSubs">
+                    <option>ئاسایی (٣ ڕۆژ لە هەفتەیەکدا)</option>
+                    <option>مانگانەی تەواو</option>
+                    <option>تایبەت VIP</option>
+                    <option>مەلەوانگە (Swimming Pool)</option>
+                </select>
+
+                <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 5px;">ڕێگای پارەدان:</label>
+                <select id="publicPaymentMethod" onchange="toggleFibNotice()">
+                    <option value="unpaid">پارەدان لە هۆڵ (کاش)</option>
+                    <option value="fib">💳 پارەدان بە FIB (ئۆنلاین)</option>
+                </select>
+
+                <div class="fib-notice-box" id="fibNotice">
+                    ℹ️ تکایە بڕی پارەی دیاریکراو بنێرە بۆ ئەژماری FIB بەم ژمارەیە: <br>
+                    <strong>📱 07700001215</strong><br>
+                    دوای ناردنی پارەکە، کلیك لەسەر دوگمەی تۆمارکردن بکە.
+                </div>
+
+                <button class="btn-submit" style="background: var(--warning); color: #0f172a;" onclick="publicRegister()">ناردنی زانیاری و تۆمارکردن</button>
+                <p id="successMsg" style="color: #34d399; display:none; text-align:center; font-weight:bold; margin-top:15px;">ناوەکەت بە سەرکەوتوویی تۆمارکرا! پەیوەندیت پێوە دەکەین. 🤝</p>
+            </div>
+        </div>
+
+        <div class="admin-login-link" onclick="openLoginModal()">🔐 چوونەژوورەوەی بەڕێوەبەر (Admin Only)</div>
+    </div>
+
+
+    <!-- 🔐 پینێڵی مۆدێرنی چوونەژوورەوەی ئەدمین لە ناوەڕاستی شاشە -->
+    <div class="login-overlay" id="loginModal">
+        <div class="login-card">
+            <h3>🔐 چوونەژوورەوەی ئەدمین</h3>
+            <input type="text" id="adminUsername" placeholder="ناوی بەکارهێنەر (Username)">
+            <input type="password" id="adminPassword" placeholder="پاسۆرد (Password)">
+            <button class="btn-submit" style="background: var(--accent);" onclick="submitAdminLogin()">چوونەژوورەوە</button>
+            <button class="btn-close-login" onclick="closeLoginModal()">پاشگەزبوونەوە</button>
+        </div>
+    </div>
+
+
+    <!-- 👑 ٢. مینیوی لای چەپی ئەدمین -->
+    <div class="modern-sidebar-left" id="sidebarMenu" style="display: none;">
+        <div class="sidebar-setting-badge">
+            <span class="setting-icon">⚙️</span>
+        </div>
+        <div class="theme-toggle-container">
+            <button class="theme-toggle-btn" onclick="toggleTheme(event)">🌙</button>
+            <span class="sidebar-text" style="color: rgba(255,255,255,0.7); font-size: 12px;">دۆخی شەو / ڕۆژ</span>
+        </div>
+        <button class="sidebar-btn" onclick="setFilter('all')">
+            <div class="circle-icon bg-manager">📊</div>
+            <span class="sidebar-text">داشبۆرد و کۆنترۆڵ</span>
+        </button>
+        <button class="sidebar-btn" onclick="exportData('all')">
+            <div class="circle-icon bg-report-all">📥</div>
+            <span class="sidebar-text">داگرتنی ڕاپۆرتی گشتی</span>
+        </button>
+        <button class="sidebar-btn" onclick="exportData('unpaid')">
+            <div class="circle-icon bg-report-debt">⚠️</div>
+            <span class="sidebar-text">لیستی قەرزارەکان</span>
+        </button>
+        <button class="sidebar-btn" onclick="logOut()" style="margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">
+            <div class="circle-icon bg-logout">🚪</div>
+            <span class="sidebar-text" style="color: #fda4af;">چوونەدەرەوە</span>
+        </button>
+    </div>
+
+
+    <!-- 📊 ٣. داشبۆرد و خشتەی داتاکانی ئەدمین -->
+    <div class="dashboard" id="mainDashboard">
+        <div class="navbar">
+            <div style="color: white; font-family: 'Vazirmatn', sans-serif; font-weight: 800; font-size: 18px;">
+                🏋️‍♂️ کۆنترۆڵی ئەدمین - لیستی تۆمارکراوان
+            </div>
+            <div style="color: white; font-weight: 700; font-size: 14px;">
+                👑 <span style="color: var(--warning);">Admin Dashboard</span>
+            </div>
+        </div>
+        
+        <div class="stats-container">
+            <div class="stat-card active-filter" id="cardAll" onclick="setFilter('all')"><h3>کۆی گشتی</h3><p id="totalPlayers">0</p></div>
+            <div class="stat-card" id="cardPaid" onclick="setFilter('paid')"><h3>پارە دراوە</h3><p id="totalPaid" style="color: var(--success);">0</p></div>
+            <div class="stat-card" id="cardUnpaid" onclick="setFilter('unpaid')"><h3>قەرزار</h3><p id="totalUnpaid" style="color: var(--danger);">0</p></div>
+            <div class="stat-card" id="cardExpired" onclick="setFilter('expired')"><h3>بەسەرچووەکان ⚠️</h3><p id="totalExpired" style="color: var(--warning);">0</p></div>
+            <div class="stat-card" id="cardOnline" onclick="setFilter('online')"><h3>تۆماری ئۆنلاین 🌐</h3><p id="totalOnline" style="color: var(--accent);">0</p></div>
+        </div>
+
+        <div class="grid-layout">
+            <div class="card">
+                <h3 id="formTitle">تۆمارکردنی یاریزانی نوێ (کاش/ناوخۆیی) ➕</h3>
+                <input type="hidden" id="editId">
+                <input type="text" id="playerName" placeholder="ناوی یاریزان">
+                <input type="tel" id="playerPhone" placeholder="ژمارەی تەلەفۆن">
+                
+                <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 5px;">جۆری بەشداری:</label>
+                <select id="subsType">
+                    <option>ئاسایی (٣ ڕۆژ لە هەفتەیەکدا)</option>
+                    <option>مانگانەی تەواو</option>
+                    <option>تایبەت VIP</option>
+                    <option>مەلەوانگە (Swimming Pool)</option>
+                </select>
+
+                <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 5px;">دۆخی پارەدان:</label>
+                <select id="paymentStatus">
+                    <option value="unpaid">نەدراوە (قەرزار)</option>
+                    <option value="paid">دراوە (کاش)</option>
+                    <option value="fib">دراوە (بە FIB)</option>
+                </select>
+                <button class="btn-submit" id="submitBtn" onclick="addOrUpdatePlayer()">تۆمارکردن</button>
+                <button class="btn-submit" id="cancelBtn" onclick="resetForm()" style="background:#64748b; margin-top:5px; display:none;">پاشگەزبوونەوە</button>
+            </div>
+
+            <div class="card" style="overflow-x:auto;">
+                <input type="text" id="searchBar" class="search-box" oninput="renderTable()" placeholder="🔍 بگەڕێ بۆ ناو یان ژمارە...">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ناوی یاریزان</th>
+                            <th>جۆری بەشداری</th>
+                            <th>تۆمارکردن</th>
+                            <th>بەسەرچوون</th>
+                            <th>دۆخی پارە</th>
+                            <th>کردارەکان</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, push, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwuvt6ReRx1GALaucyZiqPgXF5zFc6bjM",
+            authDomain: "gym-system-d0f94.firebaseapp.com",
+            databaseURL: "https://gym-system-d0f94-default-rtdb.firebaseio.com",
+            projectId: "gym-system-d0f94",
+            storageBucket: "gym-system-d0f94.firebasestorage.app",
+            messagingSenderId: "567244470702",
+            appId: "1:567244470702:web:132b1b506c8f20373c703f"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let players = [];
+        let currentFilter = 'all';
+
+        window.publicRegister = publicRegister;
+        window.openLoginModal = openLoginModal;
+        window.closeLoginModal = closeLoginModal;
+        window.submitAdminLogin = submitAdminLogin;
+        window.addOrUpdatePlayer = addOrUpdatePlayer;
+        window.deletePlayer = deletePlayer;
+        window.editPlayer = editPlayer;
+        window.setFilter = setFilter;
+        window.exportData = exportData;
+        window.resetForm = resetForm;
+        window.renderTable = renderTable;
+        window.logOut = logOut;
+        window.toggleTheme = toggleTheme;
+        window.toggleFibNotice = toggleFibNotice;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('gym_theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+
+            if (localStorage.getItem('gym_admin_logged') === "true") {
+                showAdminDashboard();
+            }
+        });
+
+        function toggleFibNotice() {
+            const method = document.getElementById('publicPaymentMethod').value;
+            const noticeBox = document.getElementById('fibNotice');
+            if (method === 'fib') {
+                noticeBox.style.display = "block";
+            } else {
+                noticeBox.style.display = "none";
+            }
+        }
+
+        function publicRegister() {
+            const name = document.getElementById('publicName').value.trim();
+            const phone = document.getElementById('publicPhone').value.trim();
+            const subs = document.getElementById('publicSubs').value;
+            const paymentMethod = document.getElementById('publicPaymentMethod').value;
+
+            if (!name || !phone) return alert("تکایە ناو و ژمارەی مۆبایلەکەت بنووسە.");
+
+            const today = new Date();
+            const expiry = new Date();
+            expiry.setDate(today.getDate() + 30);
+
+            const newRegistration = {
+                name: name,
+                phone: phone,
+                subs: subs,
+                payment: paymentMethod,
+                startDate: today.toISOString(),
+                expiryDate: expiry.toISOString(),
+                isOnline: true
+            };
+
+            push(ref(db, 'players'), newRegistration).then(() => {
+                document.getElementById('publicName').value = "";
+                document.getElementById('publicPhone').value = "";
+                document.getElementById('publicPaymentMethod').value = "unpaid";
+                document.getElementById('fibNotice').style.display = "none";
+                document.getElementById('successMsg').style.display = "block";
+                setTimeout(() => { document.getElementById('successMsg').style.display = "none"; }, 6000);
+            });
+        }
+
+        // 🔐 فەنکشنەکانی پینێڵی چوونەژوورەوەی نوێ
+        function openLoginModal() {
+            document.getElementById('loginModal').classList.add('show');
+        }
+
+        function closeLoginModal() {
+            document.getElementById('loginModal').classList.remove('show');
+            document.getElementById('adminUsername').value = "";
+            document.getElementById('adminPassword').value = "";
+        }
+
+        function submitAdminLogin() {
+            const user = document.getElementById('adminUsername').value.trim();
+            const pass = document.getElementById('adminPassword').value.trim();
+
+            if (user === "shya8" && pass === "1234") {
+                localStorage.setItem('gym_admin_logged', 'true');
+                closeLoginModal();
+                showAdminDashboard();
+            } else {
+                alert("ناوی بەکارهێنەر یان پاسۆردەکە هەڵەیە! ❌");
+            }
+        }
+
+        function showAdminDashboard() {
+            document.body.classList.add('admin-logged-in');
+            document.getElementById('landingPage').style.display = "none";
+            document.getElementById('sidebarMenu').style.display = "flex";
+            document.getElementById('mainDashboard').style.display = "block";
+            loadLiveDatabase();
+        }
+
+        function logOut() {
+            if (confirm("ئایا دڵنیایت لە چوونەدەرەوەی ئەدمین؟")) {
+                localStorage.removeItem('gym_admin_logged');
+                document.body.classList.remove('admin-logged-in');
+                document.getElementById('sidebarMenu').style.display = "none";
+                document.getElementById('mainDashboard').style.display = "none";
+                document.getElementById('landingPage').style.display = "block";
+            }
+        }
+
+        function loadLiveDatabase() {
+            onValue(ref(db, 'players'), (snapshot) => {
+                players = [];
+                snapshot.forEach((childSnapshot) => {
+                    players.push({ id: childSnapshot.key, ...childSnapshot.val() });
+                });
+                renderTable();
+            });
+        }
+
+        function addOrUpdatePlayer() {
+            const id = document.getElementById('editId').value;
+            const name = document.getElementById('playerName').value.trim();
+            const phone = document.getElementById('playerPhone').value.trim();
+            const subs = document.getElementById('subsType').value;
+            const payment = document.getElementById('paymentStatus').value;
+
+            if (!name || !phone) return alert("تکایە ناو و ژمارەی مۆبایل پڕ بکەرەوە");
+
+            const today = new Date();
+            const expiry = new Date();
+            expiry.setDate(today.getDate() + 30);
+
+            if (id) {
+                const existingPlayer = players.find(p => p.id === id);
+                const isOnlineValue = existingPlayer ? (existingPlayer.isOnline || false) : false;
+
+                update(ref(db, 'players/' + id), { 
+                    name, phone, subs, payment, isOnline: isOnlineValue
+                }).then(() => { resetForm(); });
+            } else {
+                const newPlayer = {
+                    name, phone, subs, payment,
+                    startDate: today.toISOString(),
+                    expiryDate: expiry.toISOString(),
+                    isOnline: false
+                };
+                push(ref(db, 'players'), newPlayer).then(() => { resetForm(); });
+            }
+        }
+
+        function renderTable() {
+            const searchTerm = document.getElementById('searchBar').value.toLowerCase();
+            const tbody = document.getElementById('tableBody'); 
+            tbody.innerHTML = ""; 
+            const now = new Date();
+            let counts = { all: players.length, paid: 0, unpaid: 0, expired: 0, online: 0 };
+
+            players.forEach(p => {
+                const expDate = new Date(p.expiryDate);
+                const diffDays = Math.ceil((expDate - now) / (1000 * 60 * 60 * 24));
+                
+                if (p.payment === 'paid' || p.payment === 'fib') counts.paid++; else counts.unpaid++;
+                if (diffDays <= 0) counts.expired++;
+                if (p.isOnline === true) counts.online++;
+
+                const matchesSearch = p.name.toLowerCase().includes(searchTerm) || p.phone.includes(searchTerm);
+                let matchesFilter = (currentFilter === 'all') || 
+                                    (currentFilter === 'paid' && (p.payment === 'paid' || p.payment === 'fib')) || 
+                                    (currentFilter === 'unpaid' && p.payment === 'unpaid') || 
+                                    (currentFilter === 'expired' && diffDays <= 0) ||
+                                    (currentFilter === 'online' && p.isOnline === true);
+
+                if (matchesSearch && matchesFilter) {
+                    let statusClass = diffDays <= 0 ? "row-expired" : "";
+                    let expiryLabel = diffDays <= 0 ? '<span class="text-expired">بەسەرچووە ⚠️</span>' : ``;
+
+                    let paymentBadge = '';
+                    if (p.payment === 'paid') {
+                        paymentBadge = '<span class="badge badge-paid">کاش دراوە</span>';
+                    } else if (p.payment === 'fib') {
+                        paymentBadge = '<span class="badge badge-fib">FIB دراوە</span>';
+                    } else {
+                        paymentBadge = '<span class="badge badge-unpaid">قەرزار</span>';
+                    }
+
+                    let sourceBadge = p.isOnline 
+                        ? '<span class="source-badge source-online">🌐 ئۆنلاین</span>' 
+                        : '<span class="source-badge source-offline">🏢 ناوخۆیی</span>';
+
+                    tbody.innerHTML += `
+                        <tr class="${statusClass}">
+                            <td>
+                                <strong>${p.name}</strong> ${sourceBadge}<br>
+                                <small style="color:var(--text-sub)">${p.phone}</small>
+                            </td>
+                            <td>${p.subs}</td>
+                            <td>${new Date(p.startDate).toLocaleDateString('ku-IQ')}</td>
+                            <td>${new Date(p.expiryDate).toLocaleDateString('ku-IQ')} ${expiryLabel}</td>
+                            <td>${paymentBadge}</td>
+                            <td>
+                                <button class="btn-edit" onclick="editPlayer('${p.id}')">Edit</button>
+                                <button class="btn-delete" onclick="deletePlayer('${p.id}')">X</button>
+                            </td>
+                        </tr>`;
+                }
+            });
+            document.getElementById('totalPlayers').innerText = counts.all;
+            document.getElementById('totalPaid').innerText = counts.paid;
+            document.getElementById('totalUnpaid').innerText = counts.unpaid;
+            document.getElementById('totalExpired').innerText = counts.expired;
+            document.getElementById('totalOnline').innerText = counts.online;
+        }
+
+        function editPlayer(id) {
+            const p = players.find(player => player.id === id);
+            document.getElementById('playerName').value = p.name; 
+            document.getElementById('playerPhone').value = p.phone;
+            document.getElementById('subsType').value = p.subs || "ئاسایی (٣ ڕۆژ لە هەفتەیەکدا)";
+            document.getElementById('paymentStatus').value = p.payment; 
+            document.getElementById('editId').value = p.id;
+            document.getElementById('formTitle').innerText = "دەستکاریکردنی یاریزان ✏️"; 
+            document.getElementById('submitBtn').innerText = "سێڤکردنی گۆڕانکاری";
+            document.getElementById('cancelBtn').style.display = "block";
+        }
+
+        function deletePlayer(id) { 
+            if (confirm("ئایا دڵنیایت لە سڕینەوە؟")) { remove(ref(db, 'players/' + id)); } 
+        }
+
+        function setFilter(f) {
+            currentFilter = f;
+            document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('active-filter'));
+            document.getElementById('card' + f.charAt(0).toUpperCase() + f.slice(1)).classList.add('active-filter');
+            renderTable();
+        }
+
+        function toggleTheme(event) {
+            event.stopPropagation();
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('gym_theme', newTheme);
+        }
+
+        function exportData(type) {
+            let dataToExport = players;
+            if (type === 'unpaid') dataToExport = players.filter(p => p.payment === 'unpaid');
+            if (dataToExport.length === 0) return alert("هیچ داتایەک نییە بۆ داگرتن!");
+            
+            let csvContent = "\uFEFFناو,تەلەفۆن,جۆری بەشداری,جۆری تۆمارکردن,ناردنی فۆرم,دۆخی پارە\n";
+            dataToExport.forEach(p => {
+                let statusText = p.payment === 'paid' ? 'کاش دراوە' : (p.payment === 'fib' ? 'FIB دراوە' : 'قەرزار');
+                let sourceText = p.isOnline ? 'ئۆنلاین' : 'ناوخۆیی';
+                csvContent += `${p.name},${p.phone},${p.subs},${sourceText},${new Date(p.startDate).toLocaleDateString('ku-IQ')},${statusText}\n`;
+            });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a"); link.setAttribute("href", URL.createObjectURL(blob)); link.setAttribute("download", "Gym_Leads.csv");
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        }
+
+        function resetForm() { 
+            document.getElementById('editId').value = ""; 
+            document.getElementById('playerName').value = ""; 
+            document.getElementById('playerPhone').value = ""; 
+            document.getElementById('subsType').selectedIndex = 0;
+            document.getElementById('paymentStatus').selectedIndex = 0;
+            document.getElementById('formTitle').innerText = "تۆمارکردنی یاریزانی نوێ (کاش/ناوخۆیی) ➕"; 
+            document.getElementById('submitBtn').innerText = "تۆمارکردن";
+            document.getElementById('cancelBtn').style.display = "none"; 
+        }
+    </script>
+</body>
+</html>
